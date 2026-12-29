@@ -1,3 +1,11 @@
+# Temperature sensor
+
+Set `W1_DEVICE_NAME` to the sensor ID under `/sys/bus/w1/devices`.
+For a different mount point, set `W1_DEVICE_PATH` to the complete readings
+file path, for example `/mnt/sensors/28-3c01d607ca0a/w1_slave`.
+A non-empty `W1_DEVICE_PATH` takes precedence over `W1_DEVICE_NAME`.
+Leave both unset to use the default sensor.
+
 # Testing
 
 ## Test successful public IP

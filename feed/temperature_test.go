@@ -38,7 +38,27 @@ func Test002_tempParseGood(t *testing.T) {
 	}
 }
 
+func TestSensorDevicePath(t *testing.T) {
+	t.Setenv("W1_DEVICE_PATH", "")
+	t.Setenv("W1_DEVICE_NAME", "")
+	assert.Equal(t, "/sys/bus/w1/devices/28-3c01d607ca0a/w1_slave", sensorDevicePath())
+
+	t.Setenv("W1_DEVICE_NAME", "28-other")
+	assert.Equal(t, "/sys/bus/w1/devices/28-other/w1_slave", sensorDevicePath())
+
+	sensor := path.Join(testDataDir, "temp_sensor_readings", "28_8c")
+	t.Setenv("W1_DEVICE_PATH", sensor)
+	if !assert.Equal(t, sensor, sensorDevicePath()) {
+		return
+	}
+	v, err := getTemperatureReading(sensorDevicePath())
+	assert.NoError(t, err)
+	assert.Equal(t, int32(28812), v)
+}
+
 func Test003_tempParseFile(t *testing.T) {
+	t.Setenv("W1_DEVICE_PATH", "")
+	t.Setenv("W1_DEVICE_NAME", "")
 	v, err := getTemperatureReading(testDataDir + sensorDevicePath())
 	assert.NoError(t, err)
 	assert.Equal(t, int32(29812), v)
@@ -46,6 +66,8 @@ func Test003_tempParseFile(t *testing.T) {
 }
 
 func Test004_tempParseFilePersistent(t *testing.T) {
+	t.Setenv("W1_DEVICE_PATH", "")
+	t.Setenv("W1_DEVICE_NAME", "")
 	ctx := context.Background()
 
 	v, ts, err := getTemperatureReadingWithRetries(ctx, testDataDir+sensorDevicePath(), 11)
@@ -82,10 +104,11 @@ func Test005_tempMonitorChanges(t *testing.T) {
 	)
 
 	var noDelayCtx = func() context.Context {
-		return context.WithValue(context.Background(), sensorMinReadingIntervalPathKey, 1*time.Nanosecond)
+		return context.WithValue(context.Background(), sensorMinReadingIntervalPathKey, time.Duration(0))
 	}
 
-	ctx := context.WithValue(noDelayCtx(), sensorDevicePathKey, path.Join(testDataDir, datapath, t98))
+	t.Setenv("W1_DEVICE_PATH", path.Join(testDataDir, datapath, t98))
+	ctx := noDelayCtx()
 	assert.True(t, strings.HasPrefix(TemperatureMonitor(ctx), "29.8"))
 
 	ctx = context.WithValue(noDelayCtx(), sensorDevicePathKey, path.Join(testDataDir, datapath, t95))
