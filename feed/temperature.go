@@ -35,20 +35,18 @@ var (
 	lastTime             = time.Now().Local().Add(-minRereshInterval)
 	lastTimeMutex        sync.RWMutex
 	monitoredTemperature = int32(-10.0)
-	initPathOnce         sync.Once
 	sensorDevicePathTpl  = "/sys/bus/w1/devices/%s/w1_slave"
-	sensorFilepath       string
 )
 
 func sensorDevicePath() string {
-	initPathOnce.Do(func() {
-		if deviceName := os.Getenv("W1_DEVICE_NAME"); len(deviceName) > 0 {
-			sensorFilepath = fmt.Sprintf(sensorDevicePathTpl, deviceName)
-		} else {
-			sensorFilepath = fmt.Sprintf(sensorDevicePathTpl, defaultW1DeviceName)
-		}
-	})
-	return sensorFilepath
+	if path := os.Getenv("W1_DEVICE_PATH"); path != "" {
+		return path
+	}
+	deviceName := os.Getenv("W1_DEVICE_NAME")
+	if deviceName == "" {
+		deviceName = defaultW1DeviceName
+	}
+	return fmt.Sprintf(sensorDevicePathTpl, deviceName)
 }
 
 // HandlerCommandTemp reads temp from a sensor and reponds in a telegram message.
